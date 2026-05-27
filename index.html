@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Peta Sebaran Stasiun Hujan Kota Bandung</title>
+    
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    
+    <style>
+        #map {
+            height: 500px;
+            width: 100%;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+        }
+        
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            background-color: #f5f5f5;
+        }
+        
+        h1 {
+            color: #2c3e50;
+            text-align: center;
+        }
+        
+        .info {
+            background-color: white;
+            padding: 10px;
+            border-radius: 5px;
+            margin-bottom: 10px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .legend {
+  background: white;
+  padding: 10px 14px;
+  border-radius: 8px;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+  font-size: 13px;
+  line-height: 1.8;
+}
+
+.legend h4 {
+  margin: 0 0 8px 0;
+  font-size: 14px;
+  font-weight: bold;
+}
+
+.legend span {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  margin-right: 6px;
+  vertical-align: middle;
+}
+#search-control {
+  position: absolute;
+  top: 10px;
+  left: 50px;
+  z-index: 1000;
+}
+
+#search-control input {
+  padding: 6px 10px;
+  font-size: 13px;
+  border: 2px solid #ccc;
+  border-radius: 6px;
+  width: 200px;
+  outline: none;
+}
+    </style>
+</head>
+<body>
+  <h1>Peta Sebaran Stasiun Hujan & Curah Hujan Bandung</h1>
+  
+  <div class="info">
+    <strong>Informasi:</strong> Klik pada marker stasiun hujan untuk melihat data curah hujan.
+  </div>
+  <div id="map"></div>
+  <div id="search-control">
+    <input type="text" id="searchInput" placeholder="Cari stasiun hujan..">
+  </div>
+    <script>
+        // Inisialisasi peta
+        var map = L.map('map').setView([-6.9175, 107.6191], 13);
+        
+    var osm = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  attribution: '&copy; OpenStreetMap contributors',
+  maxZoom: 19
+});
+
+var googleSatellite = L.tileLayer('https://mt1.google.com/vt/lyrs=s&x={x}&y={y}&z={z}', {
+  attribution: '&copy; Google Maps',
+  maxZoom: 19
+});
+
+var googleTerrain = L.tileLayer('https://mt1.google.com/vt/lyrs=p&x={x}&y={y}&z={z}', {
+  attribution: '&copy; Google Maps',
+  maxZoom: 19
+});
+
+osm.addTo(map); // ← WAJIB ADA ini!
+
+var baseMaps = {
+  "OpenStreetMap": osm,
+  "Google Satellite": googleSatellite,
+  "Google Terrain": googleTerrain
+};
+
+L.control.layers(baseMaps).addTo(map);     
+        // Tambahkan scale bar
+        L.control.scale({
+            metric: true,
+            imperial: false
+        }).addTo(map);
+        
+        // Pindahkan kontrol zoom ke kiri bawah
+        map.zoomControl.setPosition('bottomleft');
+        
+        console.log('Peta berhasil dimuat!');
+        // Data stasiun hujan
+var stasiun = [
+  { nama: "Stasiun Hujan Gedebage",     coords: [-6.9439, 107.7082], tinggi: 675,  curah: 2150 },
+  { nama: "Stasiun Hujan Dayeuhkolot",  coords: [-6.9794, 107.6183], tinggi: 660,  curah: 2080 },
+  { nama: "Stasiun Hujan Lembang",      coords: [-6.8126, 107.6156], tinggi: 1250, curah: 2800 },
+  { nama: "Stasiun Hujan Cimahi",       coords: [-6.8722, 107.5423], tinggi: 740,  curah: 2200 },
+  { nama: "Stasiun Hujan Ujungberung",  coords: [-6.9050, 107.6850], tinggi: 685,  curah: 2100 }
+];
+
+// Fungsi warna marker
+function getWarna(curah) {
+  if (curah > 2500) return 'red';
+  if (curah >= 2100) return 'orange';
+  return 'green';
+}
+
+// Loop tambah marker
+stasiun.forEach(function(s) {
+  var warna = getWarna(s.curah);
+
+  var icon = L.circleMarker(s.coords, {
+    radius: 10,
+    fillColor: warna,
+    color: '#fff',
+    weight: 2,
+    opacity: 1,
+    fillOpacity: 0.9
+  });
+
+  // Popup
+  icon.bindPopup(
+    '<b>' + s.nama + '</b><br>' +
+    'Ketinggian: ' + s.tinggi + ' mdpl<br>' +
+    'Curah Hujan: ' + s.curah + ' mm/thn'
+  );
+
+  // Tooltip (muncul saat hover)
+  icon.bindTooltip(s.nama);
+
+  icon.addTo(map);
+});
+
+// Legenda peta
+var legend = L.control({ position: 'bottomright' });
+
+legend.onAdd = function(map) {
+  var div = L.DomUtil.create('div', 'legend');
+  div.innerHTML = `
+    <h4>Tingkat Curah Hujan</h4>
+    <div><span style="background: red;"></span> Tinggi (&gt; 2.500 mm/thn)</div>
+    <div><span style="background: orange;"></span> Sedang (2.100 - 2.500 mm/thn)</div>
+    <div><span style="background: green;"></span> Rendah (&lt; 2.100 mm/thn)</div>
+  `;
+  return div;
+};
+
+legend.addTo(map);
+// Simpan referensi marker dengan nama
+var markerMap = {};
+stasiun.forEach(function(s) {
+  // tambahkan nama ke markerMap saat buat marker
+  markerMap[s.nama.toLowerCase()] = { coords: s.coords, marker: null };
+});
+
+// Simpan marker ke markerMap
+
+// Ubah forEach marker jadi seperti ini:
+stasiun.forEach(function(s) {
+  var warna = getWarna(s.curah);
+  var m = L.circleMarker(s.coords, {
+    radius: 10,
+    fillColor: warna,
+    color: '#fff',
+    weight: 2,
+    fillOpacity: 0.9
+  });
+  m.bindPopup('<b>' + s.nama + '</b><br>Ketinggian: ' + s.tinggi + ' mdpl<br>Curah Hujan: ' + s.curah + ' mm/thn');
+  m.bindTooltip(s.nama);
+  m.addTo(map);
+  markerMap[s.nama.toLowerCase()] = { coords: s.coords, marker: m };
+});
+
+// Fungsi pencarian
+document.getElementById('searchInput').addEventListener('keydown', function(e) {
+  if (e.key === 'Enter') {
+    var keyword = this.value.toLowerCase().trim();
+    var found = false;
+    for (var key in markerMap) {
+      if (key.includes(keyword)) {
+        map.setView(markerMap[key].coords, 15);
+        markerMap[key].marker.openPopup();
+        found = true;
+        break;
+      }
+    }
+    if (!found) alert('Stasiun hujan tidak ditemukan');
+  }
+});
+    </script>   
+       
+</body>
+</html>
